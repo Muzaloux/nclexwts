@@ -7,6 +7,7 @@ import json
 import os
 import re
 import secrets
+import sqlite3
 import uuid
 from datetime import datetime, timedelta, timezone
 from functools import wraps
@@ -91,13 +92,12 @@ def parse_dt(value: str | None) -> datetime | None:
 
 
 # ---------------------------------------------------------------------------
-# Database — PostgreSQL via psycopg2
+# Local SQLite by default, PostgreSQL when DATABASE_URL is configured (Vercel).
 # ---------------------------------------------------------------------------
 
-class _PGConn:
-    """Thin wrapper that gives psycopg2 the same connection.execute() interface
-    used throughout the app (originally written against sqlite3)."""
+LOCAL_DB_PATH = BASE_DIR / "instance" / "nclex.sqlite3"
 
+class _PGConn:
     def __init__(self) -> None:
         self._conn = psycopg2.connect(
             os.environ["DATABASE_URL"],
@@ -105,10 +105,8 @@ class _PGConn:
         )
 
     def execute(self, sql: str, params=()):
-        # sqlite3 uses ? placeholders; psycopg2 uses %s
-        sql = sql.replace("?", "%s")
         cur = self._conn.cursor()
-        cur.execute(sql, params if params else None)
+        cur.execute(sql.replace("?", "%s"), params if params else None)
         return cur
 
     def __enter__(self):
@@ -122,14 +120,110 @@ class _PGConn:
         self._conn.close()
 
 
-def db() -> _PGConn:
-    return _PGConn()
+class _SQLiteConn:
+    def __init__(self) -> None:
+        LOCAL_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+        self._conn = sqlite3.connect(LOCAL_DB_PATH)
+        self._conn.row_factory = lambda cursor, row: {
+            column[0]: row[index] for index, column in enumerate(cursor.description)
+        }
+        self._conn.execute("PRAGMA foreign_keys = ON")
+
+    def execute(self, sql: str, params=()):
+        return self._conn.execute(sql, params or ())
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, *_):
+        if exc_type:
+            self._conn.rollback()
+        else:
+            self._conn.commit()
+        self._conn.close()
+
+
+def db():
+    return _PGConn() if os.getenv("DATABASE_URL") else _SQLiteConn()
 
 
 def init_db() -> None:
-    schema_statements = [
+    if os.getenv("DATABASE_URL"):
+        schema_statements = [
+            """CREATE TABLE IF NOT EXISTS candidates (
+                id SERIAL PRIMARY KEY,
+                full_name TEXT NOT NULL,
+                email TEXT NOT NULL,
+                password_hash TEXT,
+                registration_id TEXT NOT NULL,
+                att_number TEXT NOT NULL,
+                exam_type TEXT NOT NULL CHECK(exam_type IN ('RN','CNA','LPN')),
+                phone TEXT NOT NULL,
+                plan TEXT NOT NULL,
+                last_login_at TEXT,
+                created_at TEXT NOT NULL,
+                UNIQUE(email, att_number)
+            )""",
+            """CREATE TABLE IF NOT EXISTS exam_sessions (
+                id TEXT PRIMARY KEY,
+                candidate_id INTEGER NOT NULL REFERENCES candidates(id),
+                device_hash TEXT,
+                status TEXT NOT NULL DEFAULT 'created',
+                agreement_accepted_at TEXT,
+                orientation_complete INTEGER NOT NULL DEFAULT 0,
+                started_at TEXT,
+                expires_at TEXT,
+                break_started_at TEXT,
+                break_seconds INTEGER NOT NULL DEFAULT 0,
+                current_qid INTEGER NOT NULL DEFAULT 1,
+                completed_at TEXT,
+                invalidated_at TEXT,
+                score REAL,
+                created_at TEXT NOT NULL
+            )""",
+            """CREATE TABLE IF NOT EXISTS answers (
+                session_id TEXT NOT NULL REFERENCES exam_sessions(id) ON DELETE CASCADE,
+                qid INTEGER NOT NULL,
+                answer_json TEXT NOT NULL,
+                is_correct INTEGER NOT NULL,
+                answered_at TEXT NOT NULL,
+                PRIMARY KEY(session_id, qid)
+            )""",
+            """CREATE TABLE IF NOT EXISTS activity_log (
+                id SERIAL PRIMARY KEY,
+                session_id TEXT,
+                candidate_id INTEGER,
+                event TEXT NOT NULL,
+                details TEXT,
+                ip_hash TEXT,
+                created_at TEXT NOT NULL
+            )""",
+            """CREATE TABLE IF NOT EXISTS settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            )""",
+            "INSERT INTO settings(key,value) VALUES ('show_answers_immediately','0') ON CONFLICT DO NOTHING",
+            """DO $$
+            BEGIN
+                IF EXISTS (
+                    SELECT 1 FROM pg_constraint
+                    WHERE conname = 'candidates_exam_type_check'
+                      AND conrelid = 'candidates'::regclass
+                      AND pg_get_constraintdef(oid) NOT LIKE '%CNA%'
+                ) THEN
+                    ALTER TABLE candidates DROP CONSTRAINT candidates_exam_type_check;
+                    ALTER TABLE candidates ADD CONSTRAINT candidates_exam_type_check
+                        CHECK (exam_type IN ('RN','CNA','LPN'));
+                END IF;
+            END $$""",
+            "ALTER TABLE candidates ADD COLUMN IF NOT EXISTS session_token TEXT",
+            "ALTER TABLE exam_sessions ADD COLUMN IF NOT EXISTS token_verified INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE candidates ADD COLUMN IF NOT EXISTS access_granted INTEGER NOT NULL DEFAULT 0",
+        ]
+    else:
+        schema_statements = [
         """CREATE TABLE IF NOT EXISTS candidates (
-            id SERIAL PRIMARY KEY,
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
             full_name TEXT NOT NULL,
             email TEXT NOT NULL,
             password_hash TEXT,
@@ -168,7 +262,7 @@ def init_db() -> None:
             PRIMARY KEY(session_id, qid)
         )""",
         """CREATE TABLE IF NOT EXISTS activity_log (
-            id SERIAL PRIMARY KEY,
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
             session_id TEXT,
             candidate_id INTEGER,
             event TEXT NOT NULL,
@@ -181,27 +275,21 @@ def init_db() -> None:
             value TEXT NOT NULL
         )""",
         "INSERT INTO settings(key,value) VALUES ('show_answers_immediately','0') ON CONFLICT DO NOTHING",
-        # Migrate exam_type constraint to RN/CNA/LPN
-        """DO $$
-        BEGIN
-            IF EXISTS (
-                SELECT 1 FROM pg_constraint
-                WHERE conname = 'candidates_exam_type_check'
-                  AND conrelid = 'candidates'::regclass
-                  AND pg_get_constraintdef(oid) NOT LIKE '%CNA%'
-            ) THEN
-                ALTER TABLE candidates DROP CONSTRAINT candidates_exam_type_check;
-                ALTER TABLE candidates ADD CONSTRAINT candidates_exam_type_check
-                    CHECK (exam_type IN ('RN','CNA','LPN'));
-            END IF;
-        END $$""",
-        "ALTER TABLE candidates ADD COLUMN IF NOT EXISTS session_token TEXT",
-        "ALTER TABLE exam_sessions ADD COLUMN IF NOT EXISTS token_verified INTEGER NOT NULL DEFAULT 0",
-        "ALTER TABLE candidates ADD COLUMN IF NOT EXISTS access_granted INTEGER NOT NULL DEFAULT 0",
-    ]
+        ]
     with db() as connection:
         for stmt in schema_statements:
             connection.execute(stmt)
+
+        # Keep databases created by earlier app versions usable.
+        if not os.getenv("DATABASE_URL"):
+            for table, column, declaration in (
+                ("candidates", "session_token", "TEXT"),
+                ("candidates", "access_granted", "INTEGER NOT NULL DEFAULT 0"),
+                ("exam_sessions", "token_verified", "INTEGER NOT NULL DEFAULT 0"),
+            ):
+                columns = {row["name"] for row in connection.execute(f"PRAGMA table_info({table})").fetchall()}
+                if column not in columns:
+                    connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {declaration}")
 
         # Migrate legacy JSON accounts if the file exists locally
         if LEGACY_ACCOUNTS_FILE.exists():
@@ -487,11 +575,11 @@ def register():
                 with db() as connection:
                     cursor = connection.execute(
                         """INSERT INTO candidates(full_name,email,password_hash,registration_id,att_number,exam_type,phone,plan,created_at)
-                           VALUES(?,?,?,?,?,?,?,?,?) RETURNING id""",
+                           VALUES(?,?,?,?,?,?,?,?,?)""",
                         values,
                     )
-                    candidate_id = cursor.fetchone()["id"]
-            except psycopg2.IntegrityError:
+                    candidate_id = cursor.lastrowid
+            except (sqlite3.IntegrityError, psycopg2.IntegrityError):
                 with db() as connection:
                     existing = connection.execute(
                         "SELECT * FROM candidates WHERE email=? AND att_number=?",
@@ -595,17 +683,19 @@ def exam_waiting():
 
 
 @app.route("/")
-@candidate_required
 def dashboard():
+    candidate = current_candidate()
+    if not candidate:
+        session.clear()
+        return render_template("landing.html")
     exam = current_exam()
     if not exam:
-        create_exam_session(current_candidate()["id"])
+        create_exam_session(candidate["id"])
         return redirect(url_for("agreement"))
     if not exam["agreement_accepted_at"]:
         return redirect(url_for("agreement"))
     if not exam["orientation_complete"]:
         return redirect(url_for("orientation"))
-    candidate = current_candidate()
     if not candidate.get("access_granted"):
         return redirect(url_for("exam_waiting"))
     if candidate.get("session_token") and not exam.get("token_verified"):
@@ -619,6 +709,25 @@ def dashboard():
         answered=answered,
         plan_label=QUESTION_BANKS[candidate["plan"]]["label"],
         remaining_seconds=remaining_seconds(exam),
+    )
+
+
+@app.route("/robots.txt")
+def robots_txt():
+    return Response(
+        "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /exam/\nSitemap: https://nclexwithmoe.com/sitemap.xml\n",
+        mimetype="text/plain",
+    )
+
+
+@app.route("/sitemap.xml")
+def sitemap_xml():
+    return Response(
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        '<url><loc>https://nclexwithmoe.com/</loc><changefreq>monthly</changefreq><priority>1.0</priority></url>'
+        '</urlset>',
+        mimetype="application/xml",
     )
 
 
@@ -976,12 +1085,11 @@ def admin_create_candidate():
             cur = connection.execute(
                 """INSERT INTO candidates
                    (full_name,email,registration_id,att_number,exam_type,phone,plan,session_token,created_at)
-                   VALUES (?,?,?,?,?,?,?,?,?)
-                   RETURNING id""",
+                   VALUES (?,?,?,?,?,?,?,?,?)""",
                 (full_name, f"{att_number.lower()}@exam.local", registration_id,
                  att_number, exam_type, "Not provided", plan, session_token, iso()),
             )
-            candidate_id = cur.fetchone()["id"]
+            candidate_id = cur.lastrowid
         flash(f"Candidate '{full_name}' created successfully (ID #{candidate_id}).", "success")
     except Exception as e:
         flash(f"Could not create candidate: {e}", "error")

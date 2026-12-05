@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}NCLEX Exam Prep &amp; Nursing Review | NCLEX Without Tears{% endblock %}
+{% block body_class %}landing-page{% endblock %}
+{% block seo %}
+  <meta name="description" content="Prepare for the NCLEX with structured exam prep, realistic practice, and clear guidance from Moe. Get in touch for support and next steps.">
+  <meta name="keywords" content="NCLEX prep, NCLEX exam preparation, nursing exam review, NCLEX practice, NCLEX guidance, NCLEX Without Tears">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://nclexwithmoe.com/">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='nclex-logo.svg') }}">
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"EducationalOrganization","name":"NCLEX Without Tears","url":"https://nclexwithmoe.com/","description":"Structured NCLEX preparation, exam-style practice, and guidance for future nurses.","sameAs":["https://t.me/drjamesmoe","https://whatsapp.com/channel/0029VbBoInV9Gv7dIDQSYr0p"]}
+  </script>
+{% endblock %}
+{% block social_meta %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NCLEX Without Tears">
+  <meta property="og:url" content="https://nclexwithmoe.com/">
+  <meta property="og:title" content="NCLEX Exam Prep &amp; Nursing Review | NCLEX Without Tears">
+  <meta property="og:description" content="Helping future nurses pass with confidence through structured NCLEX prep, exam-style practice, and clear guidance.">
+  <meta property="og:image" content="https://nclexwithmoe.com/static/nclex-success.png">
+  <meta property="og:image:width" content="1462">
+  <meta property="og:image:height" content="1076">
+  <meta property="og:image:alt" content="Nurse in red scrubs celebrating an NCLEX pass with a supportive group">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NCLEX Exam Prep | NCLEX Without Tears">
+  <meta name="twitter:description" content="Structured NCLEX prep, exam-style practice, and clear guidance for future nurses.">
+  <meta name="twitter:image" content="https://nclexwithmoe.com/static/nclex-success.png">
+{% endblock %}
+{% block header %}
+<header class="landing-nav">
+  <a class="landing-brand" href="/" aria-label="NCLEX Without Tears home"><span>🩺</span> NCLEX <b>Without Tears</b></a>
+  <nav aria-label="Main navigation"><a href="#stories">Success stories</a><a href="#contact">Contact Moe</a><a class="landing-nav-cta" href="{{ url_for('login') }}">Candidate exam login</a></nav>
+</header>
+{% endblock %}
+{% block content %}
+<div class="landing-wrap">
+  <section class="landing-hero">
+    <div class="landing-orb" aria-hidden="true">✚</div>
+    <span class="landing-kicker"><i></i> Your NCLEX journey starts here</span>
+    <h1>🩺 NCLEX Without Tears</h1>
+    <p class="landing-lead">Helping future nurses pass with confidence</p>
+    <p class="landing-sublead">Structured prep <span>•</span> Real exam-style materials <span>•</span> Clear guidance</p>
+    <div class="landing-hero-actions"><a class="landing-button primary" href="{{ url_for('login') }}">Prepare for NCLEX</a><a class="landing-button secondary" href="https://wa.me/18163417550" target="_blank" rel="noopener noreferrer">Get guidance / contact</a></div>
+    <div class="landing-proof"><span>✓ Real exam-style practice</span><span>✓ Step-by-step guidance</span><span>✓ Support for future nurses</span></div>
+  </section>
+  <section class="landing-countries" aria-labelledby="countries-title">
+    <div class="landing-section-intro"><span class="landing-kicker">Support for future nurses worldwide</span><h2 id="countries-title">Preparing for the NCLEX?</h2><p>We help candidates prepare wherever they live. NCLEX test centers are available in the United States and these countries and regions:</p></div>
+    <ul class="country-grid" aria-label="NCLEX test center countries and regions">
+      <li><span aria-hidden="true">🇺🇸</span> United States</li>
+      <li><span aria-hidden="true">🇦🇺</span> Australia</li>
+      <li><span aria-hidden="true">🇧🇷</span> Brazil</li>
+      <li><span aria-hidden="true">🇨🇦</span> Canada</li>
+      <li><span aria-hidden="true">🇨🇳</span> China</li>
+      <li><span aria-hidden="true">🇫🇷</span> France</li>
+      <li><span aria-hidden="true">🇭🇰</span> Hong Kong</li>
+      <li><span aria-hidden="true">🇮🇳</span> India</li>
+      <li><span aria-hidden="true">🇮🇱</span> Israel</li>
+      <li><span aria-hidden="true">🇯🇵</span> Japan</li>
+      <li><span aria-hidden="true">🇯🇴</span> Jordan</li>
+      <li><span aria-hidden="true">🇰🇪</span> Kenya</li>
+      <li><span aria-hidden="true">🇲🇾</span> Malaysia</li>
+      <li><span aria-hidden="true">🇲🇽</span> Mexico</li>
+      <li><span aria-hidden="true">🇵🇰</span> Pakistan</li>
+      <li><span aria-hidden="true">🇵🇭</span> Philippines</li>
+      <li><span aria-hidden="true">🇵🇷</span> Puerto Rico</li>
+      <li><span aria-hidden="true">🇿🇦</span> South Africa</li>
+      <li><span aria-hidden="true">🇪🇸</span> Spain</li>
+      <li><span aria-hidden="true">🇹🇼</span> Taiwan</li>
+      <li><span aria-hidden="true">🇹🇷</span> Türkiye</li>
+      <li><span aria-hidden="true">🇬🇧</span> United Kingdom</li>
+    </ul>
+    <p class="country-note">Test-center availability may change. Confirm locations with the <a href="https://nclex.com/testing-locations.page" target="_blank" rel="noopener noreferrer">official NCLEX test-center page</a> before scheduling.</p>
+  </section>
+  <section class="landing-connect" id="contact" aria-labelledby="connect-title">
+    <div class="landing-section-intro"><span class="landing-kicker">Personal support</span><h2 id="connect-title">Connect with Moe</h2><p>Have a question about preparation or getting started? Choose the way that works best for you.</p></div>
+    <div class="contact-grid">
+      <a class="contact-card whatsapp" href="https://wa.me/18163417550" target="_blank" rel="noopener noreferrer"><span class="contact-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3.2A12.6 12.6 0 0 0 5.2 22.3L3.5 28.5l6.4-1.7A12.6 12.6 0 1 0 16 3.2Z"/><path d="M12 10.1c.3-.6.6-.6.9-.6h.7c.2 0 .5.1.6.5l1 2.4c.1.3.1.5-.1.8l-.7.9c-.2.2-.3.4-.1.7.3.5 1.1 1.7 2.4 2.7 1.6 1.2 2.8 1.5 3.2 1.7.4.2.6.1.8-.1l1.1-1.3c.2-.3.5-.3.8-.2l2.2 1c.3.1.5.2.5.4 0 .3-.2 1.6-1.1 2.4-.8.8-1.8 1.1-3 1-1.1-.1-2.6-.6-4.4-1.6-2.6-1.5-4.4-4.1-4.6-4.4-.2-.3-1.1-1.5-1.1-2.9 0-1.4.7-2.1 1-2.4Z"/></svg></span><span><b>WhatsApp</b><small>Message Moe directly</small></span></a>
+      <a class="contact-card telegram" href="https://t.me/drjamesmoe" target="_blank" rel="noopener noreferrer"><span class="contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></svg></span><span><b>Telegram</b><small>Connect with Moe</small></span></a>
+      <a class="contact-card call" href="tel:+18163417550"><span class="contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 11.2 19a19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.3 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg></span><span><b>Call Moe</b><small>+1 (816) 341-7550</small></span></a>
+    </div>
+  </section>
+  <section class="landing-stories" id="stories"><div class="story-star" aria-hidden="true">✦</div><span class="landing-kicker">Real success stories</span><figure class="landing-success-photo"><img src="{{ url_for('static', filename='nclex-success.png') }}" alt="Nurse in red scrubs celebrating an NCLEX pass with a supportive group" loading="lazy"><figcaption>Celebrating an NCLEX success with Dr. James Moe</figcaption></figure><h2>Your success story starts here</h2><p>Build confidence with focused preparation, exam-style practice, and clear support along the way.</p><a href="https://whatsapp.com/channel/0029VbBoInV9Gv7dIDQSYr0p" target="_blank" rel="noopener noreferrer" class="landing-button secondary">Join the community</a></section>
+  <section class="landing-final"><div><span class="landing-kicker">Ready when you are</span><h2>Take the next step toward your NCLEX goal.</h2></div><div class="landing-final-actions"><a class="landing-button primary" href="{{ url_for('login') }}">Candidate exam login</a><a class="landing-button secondary" href="https://wa.me/18163417550" target="_blank" rel="noopener noreferrer">Submit details / get guidance</a></div></section>
+  <footer class="landing-trust"><span>✔ 99.9% Success Rate</span><span>✔ Real Exam-Style Practice</span><span>✔ Step-by-Step Guidance</span><span>✔ Trusted by Nurses Worldwide</span></footer>
+</div>
+{% endblock %}

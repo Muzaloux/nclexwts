@@ -3,4 +3,5 @@ __pycache__/
 local_accounts.json
 nclex_exam.db
 *.db
+instance/
 

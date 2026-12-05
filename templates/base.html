@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>{% block title %}NCLEX Secure Simulation{% endblock %}</title>
-  <!-- Open Graph / link preview -->
+  {% block seo %}{% endblock %}
+  {% block social_meta %}<!-- Open Graph / link preview -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://exam.nclexwithmoe.com/">
   <meta property="og:title" content="NCLEX Candidate Examination Portal">
@@ -19,11 +20,12 @@
   <meta name="twitter:title" content="NCLEX Candidate Examination Portal">
   <meta name="twitter:description" content="Secure, proctored NCLEX examination simulation for RN, LPN, and CNA candidates.">
   <meta name="twitter:image" content="https://exam.nclexwithmoe.com/static/og-preview.png">
+  {% endblock %}
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
-  <header class="topbar">
+  {% block header %}<header class="topbar">
     <div class="header-title">
       <b>Candidate Examination</b>
       <small>Authorization Portal</small>
@@ -35,7 +37,7 @@
     <a class="brand" href="{{ url_for('dashboard') if candidate else url_for('login') }}" aria-label="NCLEX exam login home">
       <span class="nclex-wordmark" aria-hidden="true">NCLE<span>X</span><sup>®</sup></span>
     </a>
-  </header>
+  </header>{% endblock %}
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}<div class="toast-stack">{% for category,message in messages %}<div class="toast {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
   {% endwith %}
